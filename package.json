@@ -1,0 +1,12 @@
+{
+  "name": "neon-curling-arena",
+  "version": "1.0.0",
+  "description": "Mobile-First Real-Time Multiplayer Curling Web Game (2-10 Players)",
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node server/index.js",
+    "server": "node server/index.js",
+    "test:physics": "node tests/verify-physics.js"
+  }
+}

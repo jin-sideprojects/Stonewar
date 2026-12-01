@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>NEON CURLING ARENA</title>
+  <link rel="stylesheet" href="/src/styles/main.css" />
+</head>
+<body>
+  <!-- Desktop Wrapper centers the Mobile-First Portrait Viewport (max-width 450px) -->
+  <div id="app-shell">
+    <div id="mobile-viewport">
+      <!-- 3D Perspective Ice Canvas -->
+      <canvas id="curling-canvas"></canvas>
+
+      <!-- Sweeper Edge Vignette & Call Alert Overlay -->
+      <div id="call-vignette" class="call-vignette"></div>
+      <div id="call-toast" class="call-toast hidden">
+        <div id="call-toast-title" class="call-toast-title">🔥 닦아!</div>
+        <div id="call-toast-sub" class="call-toast-sub">마찰 감소 — 비거리 연장!</div>
+      </div>
+
+      <!-- Ultra-Slim 1-Row Top Scoreboard HUD -->
+      <header class="top-hud">
+        <div class="score-bar-slim">
+          <!-- Left: CYAN Score + Pips -->
+          <div id="team-card-cyan" class="team-pill team-cyan active-turn">
+            <div class="team-dot cyan-dot"></div>
+            <div class="team-pill-meta">
+              <div class="team-name-row">
+                <span id="team-name-cyan" class="team-name">CYAN</span>
+                <span id="hammer-cyan" class="hammer-icon hidden" title="해머 (후공권)">🔨</span>
+              </div>
+              <span id="stones-dots-cyan" class="stone-pips">●●●●</span>
+            </div>
+            <span id="score-cyan" class="team-score">0</span>
+          </div>
+
+          <!-- Center: Current End Only -->
+          <div class="end-center-chip">
+            <span id="end-badge" class="end-badge">END 1/4</span>
+          </div>
+
+          <!-- Right: MAGENTA Score + Pips + Pause Button -->
+          <div class="right-hud-group">
+            <div id="team-card-magenta" class="team-pill team-magenta">
+              <span id="score-magenta" class="team-score">0</span>
+              <div class="team-pill-meta align-right">
+                <div class="team-name-row align-right">
+                  <span id="hammer-magenta" class="hammer-icon" title="해머 (후공권)">🔨</span>
+                  <span id="team-name-magenta" class="team-name">AI</span>
+                </div>
+                <span id="stones-dots-magenta" class="stone-pips">●●●●</span>
+              </div>
+              <div class="team-dot magenta-dot"></div>
+            </div>
+
+            <button id="btn-pause" class="pause-icon-btn" title="일시정지 (ESC)" aria-label="일시정지">
+              ⏸
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Minimal Bottom Control Deck -->
+      <footer class="bottom-deck">
+        <!-- 1. THROWER AIMING PANEL (2-Row Compact Bar) -->
+        <section id="panel-thrower-aim" class="control-panel compact-panel">
+          <!-- Row 1: Slim Weight Gauge -->
+          <div class="power-bar-container">
+            <div class="power-zones">
+              <span>GUARD</span>
+              <span>TEE</span>
+              <span>TAKEOUT</span>
+            </div>
+            <div class="power-track">
+              <div class="tee-sweet-spot"></div>
+              <div id="power-fill" class="power-fill" style="width: 55%;"></div>
+            </div>
+          </div>
+
+          <!-- Row 2: Spin Toggle + Throw Button -->
+          <div class="throw-controls-row">
+            <div class="spin-toggle-group">
+              <button id="btn-spin-ccw" class="spin-btn" data-spin="-1">↺ 좌회전</button>
+              <button id="btn-spin-cw" class="spin-btn active" data-spin="1">↻ 우회전</button>
+            </div>
+            <button id="btn-quick-throw" class="primary-throw-btn">스톤 투구</button>
+          </div>
+        </section>
+
+        <!-- 2. THROWER BROADCAST CALL PANEL (Team Multiplayer 2v2+ Only) -->
+        <section id="panel-thrower-calls" class="control-panel compact-panel hidden">
+          <div class="call-buttons-grid">
+            <button id="btn-call-sweep" class="call-btn call-sweep" data-call="SWEEP">
+              <span class="call-icon">🔥</span>
+              <span class="call-main">닦아!</span>
+            </button>
+            <button id="btn-call-stop" class="call-btn call-stop" data-call="STOP">
+              <span class="call-icon">🛑</span>
+              <span class="call-main">멈춰!</span>
+            </button>
+            <button id="btn-call-curl" class="call-btn call-curl" data-call="CURL">
+              <span class="call-icon">↩️</span>
+              <span class="call-main">휘어!</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 3. SWEEPER DRONE PANEL (Single Thin Progress Bar; Call Buttons only in 2v2+ Multi) -->
+        <section id="panel-sweeper-hud" class="control-panel compact-panel hidden">
+          <div class="slim-sweep-bar">
+            <div class="meter-header">
+              <span>🔥 마찰 감소</span>
+              <span id="ui-sweep-pct">0%</span>
+            </div>
+            <div class="sweep-track">
+              <div id="ui-sweep-fill" class="sweep-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <div id="sweeper-multi-calls" class="call-buttons-grid compact-calls hidden">
+            <button class="call-btn call-sweep" data-call="SWEEP">
+              <span class="call-icon">🔥</span>
+              <span class="call-main">닦아!</span>
+            </button>
+            <button class="call-btn call-stop" data-call="STOP">
+              <span class="call-icon">🛑</span>
+              <span class="call-main">멈춰!</span>
+            </button>
+            <button class="call-btn call-curl" data-call="CURL">
+              <span class="call-icon">↩️</span>
+              <span class="call-main">휘어!</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 4. AI SPECTATOR PANEL (Minimal 1-Bar Status) -->
+        <section id="panel-ai-spectator" class="control-panel compact-panel ai-spectator-panel hidden">
+          <div class="ai-status-header">
+            <span id="ai-status-text" class="ai-pulse-badge">🤖 AI 투구 및 스위핑 중...</span>
+            <span id="ui-ai-sweep-pct" class="ai-sweep-pct-tag">0%</span>
+          </div>
+          <div class="sweep-track">
+            <div id="ui-ai-sweep-fill" class="sweep-fill ai-sweep-fill" style="width: 0%;"></div>
+          </div>
+        </section>
+      </footer>
+
+      <!-- ESC Pause / System Menu Overlay -->
+      <div id="pause-modal" class="modal-backdrop hidden">
+        <div class="modal-card pause-card">
+          <div class="modal-header">
+            <h2>⏸ 일시정지</h2>
+            <button id="btn-toggle-sound" class="mini-sound-pill" title="효과음 켜기/끄기">
+              🔊 효과음 켜짐
+            </button>
+          </div>
+
+          <div class="pause-actions">
+            <button id="btn-pause-resume" class="primary-throw-btn full-width">
+              ▶ 계속하기
+            </button>
+            <button id="btn-pause-restart" class="pause-menu-btn">
+              🔄 현재 경기 다시 시작
+            </button>
+            <button id="btn-pause-setup" class="pause-menu-btn">
+              ⚙️ 경기 설정 / 모드 변경
+            </button>
+            <button id="btn-pause-exit" class="pause-menu-btn danger-btn">
+              🚪 메인 로비로 나가기
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Match Setup / Lobby Modal (Clean Korean Labels) -->
+      <div id="room-modal" class="modal-backdrop">
+        <div class="modal-card setup-modal-card">
+          <div class="modal-header">
+            <h2>🥌 NEON CURLING</h2>
+            <button id="btn-close-modal" class="icon-close-btn">✕</button>
+          </div>
+
+          <div class="form-group">
+            <label>게임 모드</label>
+            <div class="mode-toggle-grid">
+              <button id="mode-btn-ai" class="mode-btn active" data-mode="AI">
+                🤖 솔로 AI 대전
+              </button>
+              <button id="mode-btn-pvp" class="mode-btn" data-mode="PVP">
+                🌐 멀티플레이 (2~10인)
+              </button>
+            </div>
+          </div>
+
+          <div id="setup-ai-section" class="form-group">
+            <label>AI 난이도</label>
+            <div id="ai-diff-grid" class="ai-diff-grid-3">
+              <button class="diff-btn" data-diff="ROOKIE">쉬움</button>
+              <button class="diff-btn active" data-diff="PRO">보통</button>
+              <button class="diff-btn" data-diff="MASTER">어려움</button>
+            </div>
+          </div>
+
+          <div id="setup-pvp-section" class="setup-pvp-section hidden">
+            <div class="form-group">
+              <label>참여 인원</label>
+              <div id="player-count-grid" class="player-count-grid">
+                <button class="count-btn active" data-count="2">2인 (1v1)</button>
+                <button class="count-btn" data-count="4">4인 (2v2)</button>
+                <button class="count-btn" data-count="6">6인 (3v3)</button>
+                <button class="count-btn" data-count="8">8인 (4v4)</button>
+                <button class="count-btn" data-count="10">10인 (5v5)</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="input-room-code">방 번호 (숫자 4자리 — 같은 번호면 바로 연결)</label>
+              <div class="room-input-row">
+                <input id="input-room-code" type="tel" inputmode="numeric" maxlength="4" value="1234" placeholder="1234" />
+                <button id="btn-random-room" class="secondary-btn">🎲 랜덤</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <div class="room-list-header">
+                <label>열려 있는 방 (터치해서 바로 입장)</label>
+                <button id="btn-refresh-rooms" class="mini-refresh-btn">↻ 새로고침</button>
+              </div>
+              <div id="active-rooms-list" class="active-rooms-list">
+                <div class="empty-rooms-hint">현재 열려 있는 방이 없습니다. 방 번호를 입력해 시작하세요!</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>팀당 스톤 수</label>
+            <div id="stones-count-grid" class="stones-count-grid">
+              <button class="stones-btn active" data-stones="4">4개</button>
+              <button class="stones-btn" data-stones="5">5개</button>
+              <button class="stones-btn" data-stones="6">6개</button>
+              <button class="stones-btn" data-stones="8">8개</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>총 엔드 수 (동점 시 자동 연장전)</label>
+            <div id="ends-count-grid" class="ends-count-grid-5">
+              <button class="ends-btn" data-ends="2">2엔드</button>
+              <button class="ends-btn active" data-ends="4">4엔드</button>
+              <button class="ends-btn" data-ends="6">6엔드</button>
+              <button class="ends-btn" data-ends="8">8엔드</button>
+              <button class="ends-btn" data-ends="10">10엔드</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="input-nickname">닉네임</label>
+            <input id="input-nickname" type="text" maxlength="14" value="NEO_SKIP" placeholder="닉네임 입력" />
+          </div>
+
+          <div id="setup-rotation-summary" class="setup-rotation-summary">
+            1v1 솔로 AI (보통) · 팀당 4스톤 · 4엔드
+          </div>
+
+          <button id="btn-apply-room" class="primary-throw-btn full-width">
+            경기 시작
+          </button>
+        </div>
+      </div>
+
+      <!-- End Summary 2-Second Auto-Advance Overlay -->
+      <div id="end-modal" class="modal-backdrop hidden">
+        <div class="modal-card center-text">
+          <h2 id="end-modal-title">END 1 종료</h2>
+          <p id="end-modal-desc" class="end-modal-desc">CYAN +2점!</p>
+          <p id="end-modal-hammer" class="end-modal-hammer">🔨 다음 엔드 해머: AI</p>
+          <div class="auto-advance-bar">
+            <div id="auto-advance-fill" class="auto-advance-fill"></div>
+          </div>
+          <button id="btn-next-end" class="secondary-btn full-width">
+            다음 엔드 ▶
+          </button>
+        </div>
+      </div>
+
+      <!-- Final Match Victory / Defeat Summary Modal -->
+      <div id="match-over-modal" class="modal-backdrop hidden">
+        <div class="modal-card center-text">
+          <h2 id="match-result-title" class="match-result-title">🏆 승리!</h2>
+          <div class="final-scoreboard-box">
+            <div class="final-team-col cyan-col">
+              <span class="final-team-label">CYAN</span>
+              <span id="final-score-cyan" class="final-score-num">0</span>
+            </div>
+            <div class="final-vs-divider">:</div>
+            <div class="final-team-col magenta-col">
+              <span id="final-label-magenta" class="final-team-label">AI</span>
+              <span id="final-score-magenta" class="final-score-num">0</span>
+            </div>
+          </div>
+
+          <div id="end-history-row" class="end-history-row"></div>
+
+          <div class="match-stats-grid">
+            <div class="stat-row">
+              <span id="stat-acc-cyan" class="stat-val cyan-text">100%</span>
+              <span class="stat-name">🎯 샷 정확도</span>
+              <span id="stat-acc-magenta" class="stat-val magenta-text">85%</span>
+            </div>
+            <div class="stat-row">
+              <span id="stat-takeout-cyan" class="stat-val cyan-text">0회</span>
+              <span class="stat-name">💥 테이크아웃</span>
+              <span id="stat-takeout-magenta" class="stat-val magenta-text">0회</span>
+            </div>
+          </div>
+
+          <button id="btn-rematch" class="primary-throw-btn full-width">
+            🔄 다시 대전하기
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
