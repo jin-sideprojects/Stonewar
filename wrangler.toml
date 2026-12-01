@@ -1,0 +1,19 @@
+name = "stonewar-curling"
+main = "cloudflare/worker.js"
+compatibility_date = "2025-01-01"
+
+[assets]
+directory = "."
+binding = "ASSETS"
+
+[[durable_objects.bindings]]
+name = "CURLING_ROOM"
+class_name = "CurlingRoom"
+
+[[durable_objects.bindings]]
+name = "ROOM_DIRECTORY"
+class_name = "RoomDirectory"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CurlingRoom", "RoomDirectory"]

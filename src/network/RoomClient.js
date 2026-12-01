@@ -38,7 +38,7 @@ export class RoomClient {
     // 2. Attempt WebSocket connection to same host
     try {
       const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const wsUrl = `${proto}//${window.location.host}/ws`;
+      const wsUrl = `${proto}//${window.location.host}/ws?room=${encodeURIComponent(this.roomCode)}`;
       this.ws = new WebSocket(wsUrl);
 
       this.ws.onopen = () => {
